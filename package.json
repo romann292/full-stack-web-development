@@ -1,0 +1,26 @@
+{
+  "name": "web-dev-lab7-241878",
+  "version": "1.0.0",
+  "description": "Lab Task 07: In-Memory Student Management System (Part 1) and Persistent E-Commerce REST API (Part 2) - Roman Fatima (241878)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "part1": "node part1-student-management/server.js",
+    "part2": "node part2-ecommerce-persistent/server.js",
+    "test": "node part1-student-management/test-part1.js && node part2-ecommerce-persistent/test-part2.js",
+    "test:part1": "node part1-student-management/test-part1.js",
+    "test:part2": "node part2-ecommerce-persistent/test-part2.js"
+  },
+  "keywords": [
+    "rest-api",
+    "in-memory-api",
+    "persistent-api",
+    "crud",
+    "ecommerce",
+    "student-management",
+    "nodejs"
+  ],
+  "author": "Roman Fatima (241878)",
+  "license": "ISC"
+}

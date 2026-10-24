@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Management System | Lab 07 (Part 1)</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Header -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="logo-badge">SMS</div>
+      <div>
+        <h1 class="nav-title">Student Management System</h1>
+        <p class="nav-subtitle">Lab Task 07 (Part 1) · In-Memory REST API</p>
+      </div>
+    </div>
+    <div class="student-pill">
+      <span class="avatar">RF</span>
+      <div>
+        <strong>Roman Fatima</strong> (241878)
+        <small class="pill-meta">BSCS 5A · Air University</small>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Stats Banner -->
+    <section class="stats-grid">
+      <div class="stat-card" id="card-students">
+        <div class="stat-icon icon-blue">🎓</div>
+        <div>
+          <div class="stat-value" id="count-students">0</div>
+          <div class="stat-label">Total Students</div>
+        </div>
+      </div>
+      <div class="stat-card" id="card-teachers">
+        <div class="stat-icon icon-purple">👨‍🏫</div>
+        <div>
+          <div class="stat-value" id="count-teachers">0</div>
+          <div class="stat-label">Total Faculty</div>
+        </div>
+      </div>
+      <div class="stat-card" id="card-attendance">
+        <div class="stat-icon icon-green">📋</div>
+        <div>
+          <div class="stat-value" id="count-attendance">0</div>
+          <div class="stat-label">Attendance Logs</div>
+        </div>
+      </div>
+      <div class="stat-card" id="card-marks">
+        <div class="stat-icon icon-amber">📊</div>
+        <div>
+          <div class="stat-value" id="count-marks">0</div>
+          <div class="stat-label">Marks Entries</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="module-tabs">
+      <button class="tab-btn active" data-tab="tab-students">🎓 Students (CRUD)</button>
+      <button class="tab-btn" data-tab="tab-teachers">👨‍🏫 Teachers (CRUD)</button>
+      <button class="tab-btn" data-tab="tab-attendance">📋 Attendance (CRUD)</button>
+      <button class="tab-btn" data-tab="tab-marks">📊 Marks (CRUD)</button>
+      <button class="tab-btn" data-tab="tab-api">⚡ Live REST Inspector</button>
+    </nav>
+
+    <!-- TAB 1: STUDENTS -->
+    <section id="tab-students" class="tab-content active">
+      <div class="panel-header">
+        <div>
+          <h2>Student Directory</h2>
+          <p class="text-muted">Manage enrolled students (POST, GET, PUT, DELETE /api/students)</p>
+        </div>
+        <div class="action-bar">
+          <input type="text" id="student-search" placeholder="Search name or roll no..." class="input-search">
+          <button class="btn btn-primary" onclick="openStudentModal()">+ Add Student</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Roll No</th>
+              <th>Full Name</th>
+              <th>Department</th>
+              <th>Semester</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: TEACHERS -->
+    <section id="tab-teachers" class="tab-content">
+      <div class="panel-header">
+        <div>
+          <h2>Faculty Directory</h2>
+          <p class="text-muted">Manage teaching faculty (POST, GET, PUT, DELETE /api/teachers)</p>
+        </div>
+        <div class="action-bar">
+          <input type="text" id="teacher-search" placeholder="Search teacher or subject..." class="input-search">
+          <button class="btn btn-purple" onclick="openTeacherModal()">+ Add Teacher</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Emp ID</th>
+              <th>Teacher Name</th>
+              <th>Department</th>
+              <th>Assigned Subject</th>
+              <th>Email</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="teachers-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: ATTENDANCE -->
+    <section id="tab-attendance" class="tab-content">
+      <div class="panel-header">
+        <div>
+          <h2>Attendance Log</h2>
+          <p class="text-muted">Record & track student attendance (POST, GET, PUT, DELETE /api/attendance)</p>
+        </div>
+        <div class="action-bar">
+          <button class="btn btn-green" onclick="openAttendanceModal()">+ Mark Attendance</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Record ID</th>
+              <th>Student Name</th>
+              <th>Course</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="attendance-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: MARKS -->
+    <section id="tab-marks" class="tab-content">
+      <div class="panel-header">
+        <div>
+          <h2>Marks & Gradebook</h2>
+          <p class="text-muted">Track exam scores and calculate grades (POST, GET, PUT, DELETE /api/marks)</p>
+        </div>
+        <div class="action-bar">
+          <button class="btn btn-amber" onclick="openMarksModal()">+ Enter Marks</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Student Name</th>
+              <th>Course</th>
+              <th>Exam Type</th>
+              <th>Score</th>
+              <th>Percentage</th>
+              <th>Grade</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="marks-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 5: REST API INSPECTOR -->
+    <section id="tab-api" class="tab-content">
+      <div class="panel-header">
+        <div>
+          <h2>In-Memory REST API Inspector</h2>
+          <p class="text-muted">Directly test any endpoint and examine JSON responses</p>
+        </div>
+      </div>
+      <div class="api-tester-card">
+        <div class="api-controls">
+          <select id="api-method" class="select-method">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <input type="text" id="api-path" class="input-url" value="/api/students">
+          <button class="btn btn-primary" onclick="executeApiTest()">Send Request</button>
+        </div>
+        <div class="api-body-wrapper" id="api-body-wrapper" style="display:none;">
+          <label>Request JSON Body:</label>
+          <textarea id="api-req-body" rows="4">{"name": "Zain Abbas", "rollNo": "241890", "department": "Computer Science", "semester": 5}</textarea>
+        </div>
+        <div class="api-response-wrapper">
+          <div class="response-header">
+            <span>Status: <strong id="api-res-status">--</strong></span>
+            <span id="api-res-time">0 ms</span>
+          </div>
+          <pre id="api-response-code">// Click Send Request to view live JSON response from server</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: STUDENT -->
+  <div class="modal-overlay" id="student-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="student-modal-title">Add Student</h3>
+        <button class="modal-close" onclick="closeModals()">&times;</button>
+      </div>
+      <form id="student-form" onsubmit="saveStudent(event)">
+        <input type="hidden" id="student-id">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="student-name" required placeholder="e.g. Roman Fatima">
+        </div>
+        <div class="form-group">
+          <label>Roll Number *</label>
+          <input type="text" id="student-roll" required placeholder="e.g. 241878">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Department</label>
+            <select id="student-dept">
+              <option value="Computer Science">Computer Science</option>
+              <option value="Software Engineering">Software Engineering</option>
+              <option value="Information Technology">Information Technology</option>
+              <option value="Cyber Security">Cyber Security</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Semester</label>
+            <input type="number" id="student-semester" min="1" max="8" value="5">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="student-email" placeholder="student@air.edu.pk">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="text" id="student-phone" placeholder="0300-1234567">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TEACHER -->
+  <div class="modal-overlay" id="teacher-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="teacher-modal-title">Add Teacher</h3>
+        <button class="modal-close" onclick="closeModals()">&times;</button>
+      </div>
+      <form id="teacher-form" onsubmit="saveTeacher(event)">
+        <input type="hidden" id="teacher-id">
+        <div class="form-group">
+          <label>Teacher Name *</label>
+          <input type="text" id="teacher-name" required placeholder="e.g. Dr. Usman Tariq">
+        </div>
+        <div class="form-group">
+          <label>Employee ID *</label>
+          <input type="text" id="teacher-empid" required placeholder="e.g. T-105">
+        </div>
+        <div class="form-group">
+          <label>Department</label>
+          <select id="teacher-dept">
+            <option value="Computer Science">Computer Science</option>
+            <option value="Software Engineering">Software Engineering</option>
+            <option value="Mathematics">Mathematics</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Assigned Course / Subject</label>
+          <input type="text" id="teacher-subject" required placeholder="e.g. Full Stack Web Development">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="teacher-email" placeholder="faculty@air.edu.pk">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-purple">Save Teacher</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ATTENDANCE -->
+  <div class="modal-overlay" id="attendance-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="attendance-modal-title">Mark Attendance</h3>
+        <button class="modal-close" onclick="closeModals()">&times;</button>
+      </div>
+      <form id="attendance-form" onsubmit="saveAttendance(event)">
+        <input type="hidden" id="attendance-id">
+        <div class="form-group">
+          <label>Select Student *</label>
+          <select id="attendance-student" required></select>
+        </div>
+        <div class="form-group">
+          <label>Course</label>
+          <input type="text" id="attendance-course" value="Full Stack Web Development" required>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="attendance-date" required>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="attendance-status">
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+            <option value="Late">Late</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-green">Submit Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MARKS -->
+  <div class="modal-overlay" id="marks-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="marks-modal-title">Enter Marks</h3>
+        <button class="modal-close" onclick="closeModals()">&times;</button>
+      </div>
+      <form id="marks-form" onsubmit="saveMarks(event)">
+        <input type="hidden" id="marks-id">
+        <div class="form-group">
+          <label>Select Student *</label>
+          <select id="marks-student" required></select>
+        </div>
+        <div class="form-group">
+          <label>Course</label>
+          <input type="text" id="marks-course" value="Full Stack Web Development" required>
+        </div>
+        <div class="form-group">
+          <label>Exam Type</label>
+          <select id="marks-examtype">
+            <option value="Midterm">Midterm</option>
+            <option value="Final">Final</option>
+            <option value="Quiz 1">Quiz 1</option>
+            <option value="Quiz 2">Quiz 2</option>
+            <option value="Lab Task 07">Lab Task 07</option>
+            <option value="Assignment 1">Assignment 1</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Total Marks</label>
+            <input type="number" id="marks-total" value="50" required>
+          </div>
+          <div class="form-group">
+            <label>Obtained Marks</label>
+            <input type="number" id="marks-obtained" step="0.5" required>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-amber">Save Marks</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

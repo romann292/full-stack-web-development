@@ -1,0 +1,32 @@
+[
+  {
+    "id": "all",
+    "name": "All Products",
+    "count": 6
+  },
+  {
+    "id": "laptops",
+    "name": "Laptops & PCs",
+    "count": 2
+  },
+  {
+    "id": "smartphones",
+    "name": "Smartphones",
+    "count": 1
+  },
+  {
+    "id": "audio",
+    "name": "Audio & Sound",
+    "count": 1
+  },
+  {
+    "id": "wearables",
+    "name": "Wearables",
+    "count": 1
+  },
+  {
+    "id": "gaming",
+    "name": "Gaming Gear",
+    "count": 1
+  }
+]

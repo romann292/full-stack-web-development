@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NovaStore E-Commerce | Lab 07 (Part 2 Persistent API)</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Header -->
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="logo-badge">NOVA</div>
+      <div>
+        <h1 class="nav-title">NovaStore E-Commerce</h1>
+        <p class="nav-subtitle">Lab Task 07 (Part 2) · Persistent REST API (data/*.json)</p>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="cart-trigger" onclick="switchTab('tab-cart')">
+        🛒 Cart <span class="cart-badge" id="header-cart-count">0</span>
+      </div>
+      <div class="student-pill">
+        <span class="avatar">RF</span>
+        <div>
+          <strong>Roman Fatima</strong> (241878)
+          <small class="pill-meta">BSCS 5A · Air University</small>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Stats Banner -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon icon-blue">📦</div>
+        <div>
+          <div class="stat-value" id="count-products">0</div>
+          <div class="stat-label">Catalog Products</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-purple">📑</div>
+        <div>
+          <div class="stat-value" id="count-orders">0</div>
+          <div class="stat-label">Persistent Orders</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-green">💵</div>
+        <div>
+          <div class="stat-value" id="stat-revenue">$0</div>
+          <div class="stat-label">Total Revenue</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon icon-amber">💾</div>
+        <div>
+          <div class="stat-value" style="font-size:1.1rem; color:#10b981;">Disk Sync OK</div>
+          <div class="stat-label">Persistent JSON Engine</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="module-tabs">
+      <button class="tab-btn active" data-tab="tab-catalog">🛍️ Products Catalog</button>
+      <button class="tab-btn" data-tab="tab-cart">🛒 Shopping Cart</button>
+      <button class="tab-btn" data-tab="tab-orders">📦 Orders Management</button>
+      <button class="tab-btn" data-tab="tab-api">⚡ REST API Inspector</button>
+    </nav>
+
+    <!-- TAB 1: PRODUCTS CATALOG -->
+    <section id="tab-catalog" class="tab-content active">
+      <div class="panel-header">
+        <div>
+          <h2>Product Inventory</h2>
+          <p class="text-muted">Persistent Product CRUD (GET, POST, PUT, DELETE /api/products)</p>
+        </div>
+        <div class="action-bar">
+          <select id="catalog-category-filter" class="input-select" onchange="filterCatalog()">
+            <option value="all">All Categories</option>
+            <option value="laptops">Laptops & PCs</option>
+            <option value="smartphones">Smartphones</option>
+            <option value="audio">Audio & Sound</option>
+            <option value="wearables">Wearables</option>
+            <option value="gaming">Gaming</option>
+          </select>
+          <input type="text" id="catalog-search" placeholder="Search products..." class="input-search" oninput="filterCatalog()">
+          <button class="btn btn-primary" onclick="openProductModal()">+ Add Product</button>
+        </div>
+      </div>
+
+      <!-- Products Grid -->
+      <div class="products-grid" id="products-grid"></div>
+    </section>
+
+    <!-- TAB 2: SHOPPING CART & CHECKOUT -->
+    <section id="tab-cart" class="tab-content">
+      <div class="panel-header">
+        <div>
+          <h2>Persistent Cart & Checkout</h2>
+          <p class="text-muted">Cart items remain saved across restarts (GET, POST, PUT, DELETE /api/cart)</p>
+        </div>
+        <div>
+          <button class="btn btn-secondary btn-sm" onclick="clearCart()">Clear Cart</button>
+        </div>
+      </div>
+
+      <div class="cart-layout">
+        <div class="cart-items-container" id="cart-items-list"></div>
+
+        <!-- Order Summary & Checkout Form -->
+        <div class="cart-summary-card">
+          <h3>Order Summary</h3>
+          <div class="summary-line">
+            <span>Subtotal</span>
+            <strong id="summary-subtotal">$0.00</strong>
+          </div>
+          <div class="summary-line">
+            <span>Shipping</span>
+            <span id="summary-shipping">$0.00</span>
+          </div>
+          <div class="summary-line">
+            <span>Tax (5%)</span>
+            <span id="summary-tax">$0.00</span>
+          </div>
+          <hr style="margin: 0.75rem 0; border: none; border-top: 1px solid var(--border);">
+          <div class="summary-line total-line">
+            <span>Total</span>
+            <strong id="summary-total">$0.00</strong>
+          </div>
+
+          <h4 style="margin-top: 1.5rem; margin-bottom: 0.5rem; font-size: 0.95rem;">Shipping Details</h4>
+          <form id="checkout-form" onsubmit="submitOrder(event)">
+            <div class="form-group">
+              <label>Full Name *</label>
+              <input type="text" id="order-name" required value="Roman Fatima">
+            </div>
+            <div class="form-group">
+              <label>Email *</label>
+              <input type="email" id="order-email" required value="roman.fatima@student.air.edu.pk">
+            </div>
+            <div class="form-group">
+              <label>Shipping Address *</label>
+              <input type="text" id="order-address" required value="Air University Sector E-9, Islamabad">
+            </div>
+            <div class="form-group">
+              <label>Payment Method</label>
+              <select id="order-payment">
+                <option value="Cash on Delivery">Cash on Delivery</option>
+                <option value="Debit / Credit Card">Debit / Credit Card</option>
+                <option value="EasyPaisa / JazzCash">EasyPaisa / JazzCash</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-green" style="width: 100%; justify-content: center; margin-top: 1rem;">
+              Place Order (Persist to Disk)
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ORDERS -->
+    <section id="tab-orders" class="tab-content">
+      <div class="panel-header">
+        <div>
+          <h2>Placed Orders (Persistent)</h2>
+          <p class="text-muted">All orders stored in <code>data/orders.json</code> (GET, POST, PUT, DELETE /api/orders)</p>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: REST API INSPECTOR -->
+    <section id="tab-api" class="tab-content">
+      <div class="panel-header">
+        <div>
+          <h2>Persistent REST API Live Tester</h2>
+          <p class="text-muted">Test any endpoint and verify persistent updates in real-time</p>
+        </div>
+      </div>
+      <div class="api-tester-card">
+        <div class="api-controls">
+          <select id="api-method" class="select-method">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <input type="text" id="api-path" class="input-url" value="/api/products">
+          <button class="btn btn-primary" onclick="executeApiTest()">Send Request</button>
+        </div>
+        <div class="api-body-wrapper" id="api-body-wrapper" style="display:none;">
+          <label>Request JSON Body:</label>
+          <textarea id="api-req-body" rows="4">{"name": "iPad Pro M4 13-inch", "price": 1299, "category": "wearables", "description": "Ultra Retina XDR display."}</textarea>
+        </div>
+        <div class="api-response-wrapper">
+          <div class="response-header">
+            <span>Status: <strong id="api-res-status">--</strong></span>
+            <span id="api-res-time">0 ms</span>
+          </div>
+          <pre id="api-response-code">// Click Send Request to view live JSON response from server</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: ADD / EDIT PRODUCT -->
+  <div class="modal-overlay" id="product-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="product-modal-title">Add New Product</h3>
+        <button class="modal-close" onclick="closeModals()">&times;</button>
+      </div>
+      <form id="product-form" onsubmit="saveProduct(event)">
+        <input type="hidden" id="product-id">
+        <div class="form-group">
+          <label>Product Name *</label>
+          <input type="text" id="product-name" required placeholder="e.g. Apple iPad Pro">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="product-category">
+              <option value="laptops">Laptops</option>
+              <option value="smartphones">Smartphones</option>
+              <option value="audio">Audio</option>
+              <option value="wearables">Wearables</option>
+              <option value="gaming">Gaming</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Price ($) *</label>
+            <input type="number" id="product-price" step="0.01" required placeholder="999">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Old Price ($)</label>
+            <input type="number" id="product-oldprice" step="0.01" placeholder="1199">
+          </div>
+          <div class="form-group">
+            <label>Badge</label>
+            <input type="text" id="product-badge" placeholder="New, Sale, Hot">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Image URL</label>
+          <input type="text" id="product-image" placeholder="https://images.unsplash.com/...">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea id="product-desc" rows="2" placeholder="Brief product summary..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save to Disk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

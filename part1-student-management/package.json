@@ -1,0 +1,13 @@
+{
+  "name": "lab7-part1-student-management",
+  "version": "1.0.0",
+  "description": "Lab 07 Part 1: Student Management System (In-Memory REST API) - Roman Fatima (241878)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-part1.js"
+  },
+  "author": "Roman Fatima (241878)",
+  "license": "ISC"
+}

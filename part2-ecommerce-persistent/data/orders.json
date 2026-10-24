@@ -1,0 +1,30 @@
+[
+  {
+    "id": "ORD-1001",
+    "customer": {
+      "name": "Roman Fatima",
+      "email": "roman.fatima@student.air.edu.pk",
+      "phone": "0300-1234567",
+      "address": "Air University Sector E-9, Islamabad",
+      "city": "Islamabad"
+    },
+    "items": [
+      {
+        "productId": 2,
+        "name": "Sony WH-1000XM5 ANC Headphones",
+        "price": 399,
+        "quantity": 1,
+        "total": 399
+      }
+    ],
+    "summary": {
+      "subtotal": 399,
+      "shipping": 15,
+      "tax": 19.95,
+      "grandTotal": 433.95
+    },
+    "paymentMethod": "Cash on Delivery",
+    "status": "Delivered",
+    "createdAt": "2026-10-21T14:30:00.000Z"
+  }
+]

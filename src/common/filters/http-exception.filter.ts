@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { RequestWithId } from '../middleware/request-logging.middleware';
+import { traceStep } from '../lifecycle/lifecycle-trace';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -36,6 +37,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     } else if (exception instanceof Error) {
       message = exception.message;
     }
+
+    traceStep(`8. AllExceptionsFilter (global): sends the ${status} error response`);
 
     // Clean, useful error output without stack traces or sensitive fields
     response.status(status).json({

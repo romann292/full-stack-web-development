@@ -1,0 +1,46 @@
+FixFlow - lifecycle logs for the instrumented route PATCH /api/requests/:id
+Captured from a running server (node dist/main.js, same as npm run start:prod) on 2026-11-29. Node v25.2.1, NestJS 10.4.22.
+Each line is tagged with the request ID returned in the X-Request-Id header.
+
+============================================================
+A. Successful request (200)
+Request : PATCH /api/requests/1  body {"room":"Lab-3B"}
+Response: {"success":true,"data":{"title":"Ceiling Fan Making Noise in Lab 3","description":"The ceiling fan in Computer Lab 3 is making loud clicking sounds during lectures.","categoryId":1,"building":"CS Block","room":"Lab-3B","priority":"MEDIUM","status":"OPEN","requesterId":5,"assignedTechnicianId":null,"id":1,"createdAt":"2026-11-29T10:29:01.398Z","updatedAt":"2026-11-29T10:29:30.150Z"},"requestId":"12469ae5-1ab3-423f-919a-51dd7d731008"}
+------------------------------------------------------------
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 1. RequestLoggingMiddleware (all routes): request ID generated, attached to the request and X-Request-Id header
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 2. JwtAuthGuard (controller-scoped): token valid, user #5 (REQUESTER) attached to the request
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 3. RolesGuard (controller-scoped): requires [REQUESTER], user is REQUESTER -> allowed
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 4. Interceptors (entry): global ResponseTransformInterceptor, then method-scoped LifecycleTraceInterceptor
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 5. Pipes: route param 'id' passed the global ValidationPipe; param-scoped ParseIntPipe converts it next
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 5. Pipes: body passed the global ValidationPipe (UpdateRequestDto transformed and validated)
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 6a. RequestsController.update: id 1 parsed by ParseIntPipe; calling RequestsService.update()
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 6b. RequestsService.update (inside the lock): ownership and OPEN status verified, changes saved
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 7. Interceptors (return): handler result received; ResponseTransformInterceptor wraps it as { success, data, requestId }
+[HTTP] [12469ae5-1ab3-423f-919a-51dd7d731008] PATCH /api/requests/1 200 - 1ms
+[Lifecycle] [12469ae5-1ab3-423f-919a-51dd7d731008] 9. Middleware 'finish' event: response sent with status 200 in 1ms
+
+============================================================
+B. Authentication failure (401): no Authorization header
+Request : PATCH /api/requests/1  body {"room":"Lab-3B"}
+Response: {"statusCode":401,"message":"Authentication token missing, invalid, or expired","requestId":"db0b3cfc-198a-42de-af6a-fdef3827a3cb","timestamp":"2026-11-29T10:29:31.040Z"}
+------------------------------------------------------------
+[Lifecycle] [db0b3cfc-198a-42de-af6a-fdef3827a3cb] 1. RequestLoggingMiddleware (all routes): request ID generated, attached to the request and X-Request-Id header
+[Lifecycle] [db0b3cfc-198a-42de-af6a-fdef3827a3cb] 2. JwtAuthGuard (controller-scoped): REJECTED - missing, invalid or expired token -> 401. RolesGuard, interceptors, pipes and the controller are skipped
+[Lifecycle] [db0b3cfc-198a-42de-af6a-fdef3827a3cb] 8. AllExceptionsFilter (global): sends the 401 error response
+[HTTP] [db0b3cfc-198a-42de-af6a-fdef3827a3cb] PATCH /api/requests/1 401 - 1ms
+[Lifecycle] [db0b3cfc-198a-42de-af6a-fdef3827a3cb] 9. Middleware 'finish' event: response sent with status 401 in 1ms
+
+============================================================
+C. Validation failure (400): title shorter than 5 characters
+Request : PATCH /api/requests/1  body {"title":"abc"}
+Response: {"statusCode":400,"message":["Title must be at least 5 characters"],"requestId":"70e265b7-ac8c-474f-9195-8e17b2632e21","timestamp":"2026-11-29T10:29:31.914Z"}
+------------------------------------------------------------
+[Lifecycle] [70e265b7-ac8c-474f-9195-8e17b2632e21] 1. RequestLoggingMiddleware (all routes): request ID generated, attached to the request and X-Request-Id header
+[Lifecycle] [70e265b7-ac8c-474f-9195-8e17b2632e21] 2. JwtAuthGuard (controller-scoped): token valid, user #5 (REQUESTER) attached to the request
+[Lifecycle] [70e265b7-ac8c-474f-9195-8e17b2632e21] 3. RolesGuard (controller-scoped): requires [REQUESTER], user is REQUESTER -> allowed
+[Lifecycle] [70e265b7-ac8c-474f-9195-8e17b2632e21] 4. Interceptors (entry): global ResponseTransformInterceptor, then method-scoped LifecycleTraceInterceptor
+[Lifecycle] [70e265b7-ac8c-474f-9195-8e17b2632e21] 5. Pipes: route param 'id' passed the global ValidationPipe; param-scoped ParseIntPipe converts it next
+[Lifecycle] [70e265b7-ac8c-474f-9195-8e17b2632e21] 7. Interceptors (error): 400 BadRequestException passes through unwrapped to the exception filter
+[Lifecycle] [70e265b7-ac8c-474f-9195-8e17b2632e21] 8. AllExceptionsFilter (global): sends the 400 error response
+[HTTP] [70e265b7-ac8c-474f-9195-8e17b2632e21] PATCH /api/requests/1 400 - 2ms
+[Lifecycle] [70e265b7-ac8c-474f-9195-8e17b2632e21] 9. Middleware 'finish' event: response sent with status 400 in 2ms

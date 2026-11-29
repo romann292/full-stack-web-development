@@ -1,0 +1,81 @@
+FixFlow (241878) - automated test output
+Command: npm test -- --verbose   |   2026-11-29   |   Node v25.2.1   |   NestJS 10.4.22
+
+PASS test/storage-replacement.spec.ts (6.459 s)
+  10. Storage-provider replacement: FIXFLOW_STORE bound to a fake implementation
+    √ injects the fake implementation everywhere FIXFLOW_STORE is used, without editing business services (242 ms)
+    √ the default binding is the in-memory implementation (7 ms)
+PASS test/acceptance.scenario.spec.ts (8.315 s)
+  FixFlow Acceptance Scenarios (CS-301 Specification)
+    Scenario 1: Authentication & Role Escalation
+      √ should register a new requester, rejecting duplicate emails and password mismatch (324 ms)
+    Scenario 2: Token Verification & Cross-Record Protection
+      √ should reject missing/invalid token and prevent access to another requesters record (451 ms)
+    Scenario 3: Complete Workflow & Feedback
+      √ should transition through full lifecycle and accept feedback (448 ms)
+    Scenario 4: Capacity Limits & Unsupported Category Assignment
+      √ should enforce 5 active limit for requester and 3 active limit for technician (461 ms)
+    Scenario 5: Reopen Workflow & Audit Retention
+      √ should reopen resolved work, clear assignment, and retain status history (435 ms)
+    Scenario 6: Custom Provider Replacement Test
+      √ should dynamically switch FIXFLOW_STORE implementation without touching service code (12 ms)
+PASS test/required-scenarios.spec.ts (16.386 s)
+  FixFlow - required acceptance scenarios (assignment brief)
+    1. Register and log in; reject duplicate email, incorrect password, and an attempted role escalation
+      √ registers a REQUESTER with a normalized email and never returns the password hash (201) (241 ms)
+      √ rejects a duplicate email in different case (409) (15 ms)
+      √ logs in with valid credentials and issues a JWT with an expiry (200) (74 ms)
+      √ rejects an incorrect password (401) (73 ms)
+      √ rejects role escalation, a supplied user ID, and unknown fields (400) (11 ms)
+      √ validates password rules and does not trim passwords (224 ms)
+    2. Reject missing/invalid/expired tokens and cross-role operations; prevent access to another requester's record
+      √ rejects a missing, an invalid and an expired token (401) (10 ms)
+      √ rejects cross-role operations (403) (14 ms)
+      √ prevents a requester from reading or changing another requester's record (403) (14 ms)
+      √ prevents a technician from reading a request that is not assigned to them (403) (5 ms)
+    3. Complete OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED, then submit feedback and verify dashboard counts
+      √ runs the full workflow with correct status codes, history and dashboards (526 ms)
+    4. Reject short descriptions, unknown body fields, malformed IDs, invalid enum values, and invalid pagination
+      √ rejects short descriptions and whitespace-only text (400) (12 ms)
+      √ rejects unknown and prohibited body fields (400) (24 ms)
+      √ rejects malformed IDs in routes and bodies (400) (29 ms)
+      √ rejects invalid enum values (400) (10 ms)
+      √ rejects invalid pagination and malformed numeric filters (400) (32 ms)
+      √ rejects invalid feedback ratings and whitespace-only comments before any service code runs (400) (14 ms)
+    5. Reject a sixth active request and a fourth concurrent active job for one technician; reject an unsupported category assignment
+      √ enforces the requester limit of five active requests (409) (502 ms)
+      √ enforces the technician limit of three ASSIGNED/IN_PROGRESS jobs (409) (506 ms)
+      √ rejects an unsupported category, a non-technician and an unknown technician (400) (497 ms)
+    6. Reject completion before starting, actions by an unassigned technician, and edits/cancellation after assignment
+      √ rejects out-of-order and unauthorized actions and leaves the request unchanged (520 ms)
+      √ allows the owner to edit and cancel while OPEN; CANCELLED is terminal (511 ms)
+    7. Reopen RESOLVED work with a reason; verify assignment clearing and retained history; reject a reopen that exceeds the owner's limit
+      √ reopens with a reason, clears the assignment and keeps the full history (500 ms)
+      √ rejects a reopen when the owner already has five active requests (409) and changes nothing (509 ms)
+    8. Reject early or duplicate feedback; verify average rating and correct attribution after a reopened request is reassigned
+      √ rejects early, foreign and duplicate feedback (506 ms)
+      √ attributes feedback to the technician who completed the final repair after a reopen and reassignment (510 ms)
+      √ rounds the average rating to two decimal places (528 ms)
+    9. Combine search, filters, and pagination; verify user scoping, totals, category deactivation, and seeded data reset
+      √ searches titles case-insensitively and applies filters together (10 ms)
+      √ scopes requesters to their own records and technicians to assigned records before counting (11 ms)
+      √ paginates newest first with defaults 1 and 10 and correct totals (8 ms)
+      √ deactivating a category blocks new requests but keeps historical ones (11 ms)
+      √ category rules: unique names (409), real boolean active flag (400), dispatcher only (403) (16 ms)
+      √ resets to the same reproducible seed data (same IDs and states) (136 ms)
+    10. Show request IDs, success wrapping, lifecycle logs for success/401/400 (storage-provider replacement: see storage-replacement.spec.ts)
+      √ returns a generated X-Request-Id on success and error responses, and wraps successes once (10 ms)
+      lifecycle logs on the instrumented route PATCH /api/requests/:id
+        √ success (200): middleware, guards, interceptor, pipes, controller, service, interceptor return, finish (4 ms)
+        √ authentication failure (401): stops at JwtAuthGuard; interceptors, pipes and controller are skipped (2 ms)
+        √ validation failure (400): passes guards and interceptor entry, fails in ValidationPipe; controller is skipped (2 ms)
+        √ other routes are not instrumented (3 ms)
+    11. Send competing assignment or creation requests near a capacity limit; verify the limit holds and failed operations add no history
+      √ competing creations: only one of three succeeds when the requester has four active requests (494 ms)
+      √ competing assignments: a technician with two active jobs receives only one of three (505 ms)
+      √ competing status changes: the same request cannot be started twice (493 ms)
+Test Suites: 3 passed, 3 total
+Tests:       49 passed, 49 total
+Snapshots:   0 total
+Time:        17.526 s, estimated 27 s
+Ran all test suites.

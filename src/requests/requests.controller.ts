@@ -10,7 +10,12 @@ import {
   ParseIntPipe,
   HttpCode,
   HttpStatus,
+  UseInterceptors,
+  UsePipes,
 } from '@nestjs/common';
+import { LifecycleTraceInterceptor } from '../common/lifecycle/lifecycle-trace.interceptor';
+import { LifecycleTracePipe } from '../common/lifecycle/lifecycle-trace.pipe';
+import { traceStep } from '../common/lifecycle/lifecycle-trace';
 import { RequestsService } from './requests.service';
 import {
   CreateRequestDto,
@@ -56,13 +61,17 @@ export class RequestsController {
   }
 
   // 4. Edit own OPEN request (Requester only) -> 200 OK
+  // Instrumented route for lifecycle evidence (see docs/ARCHITECTURE_AND_LIFECYCLE.md)
   @Patch(':id')
   @Roles(UserRole.REQUESTER)
+  @UseInterceptors(LifecycleTraceInterceptor)
+  @UsePipes(LifecycleTracePipe)
   async update(
     @Param('id', ParseIntPipe) id: number,
     @CurrentUser() user: User,
     @Body() dto: UpdateRequestDto,
   ) {
+    traceStep(`6a. RequestsController.update: id ${id} parsed by ParseIntPipe; calling RequestsService.update()`);
     return this.requestsService.update(id, user, dto);
   }
 

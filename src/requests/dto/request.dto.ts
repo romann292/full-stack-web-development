@@ -3,13 +3,22 @@ import {
   IsInt,
   IsEnum,
   IsOptional,
+  IsNotEmpty,
   MinLength,
   MaxLength,
   Min,
   Max,
 } from 'class-validator';
-import { Type, Transform } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { RequestPriority, RequestStatus } from '../../common/enums';
+
+/**
+ * Explicit conversion for numeric query parameters: only plain digit strings
+ * (optionally negative) become numbers. Anything else ("1e1", "0x10", "1.5", "abc", " 2")
+ * stays a string and is rejected by @IsInt, so malformed values return 400.
+ */
+const toStrictInt = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && /^-?\d+$/.test(value) ? Number(value) : value;
 
 export class CreateRequestDto {
   @IsString()
@@ -24,7 +33,6 @@ export class CreateRequestDto {
   @MaxLength(1000, { message: 'Description must not exceed 1000 characters' })
   description: string;
 
-  @Type(() => Number)
   @IsInt({ message: 'Category ID must be an integer' })
   @Min(1, { message: 'Category ID must be a positive integer' })
   categoryId: number;
@@ -63,7 +71,6 @@ export class UpdateRequestDto {
   description?: string;
 
   @IsOptional()
-  @Type(() => Number)
   @IsInt({ message: 'Category ID must be an integer' })
   @Min(1, { message: 'Category ID must be a positive integer' })
   categoryId?: number;
@@ -90,7 +97,6 @@ export class UpdateRequestDto {
 }
 
 export class AssignRequestDto {
-  @Type(() => Number)
   @IsInt({ message: 'Technician ID must be an integer' })
   @Min(1, { message: 'Technician ID must be a positive integer' })
   technicianId: number;
@@ -115,7 +121,6 @@ export class ReopenRequestDto {
 }
 
 export class FeedbackDto {
-  @Type(() => Number)
   @IsInt({ message: 'Rating must be an integer' })
   @Min(1, { message: 'Rating must be at least 1' })
   @Max(5, { message: 'Rating must be at most 5' })
@@ -124,6 +129,7 @@ export class FeedbackDto {
   @IsOptional()
   @IsString()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsNotEmpty({ message: 'Comment must not be empty or whitespace-only' })
   @MaxLength(500, { message: 'Comment must not exceed 500 characters' })
   comment?: string;
 }
@@ -135,7 +141,7 @@ export class QueryRequestsDto {
   search?: string;
 
   @IsOptional()
-  @Type(() => Number)
+  @Transform(toStrictInt)
   @IsInt({ message: 'categoryId must be an integer' })
   @Min(1)
   categoryId?: number;
@@ -154,13 +160,13 @@ export class QueryRequestsDto {
   priority?: RequestPriority;
 
   @IsOptional()
-  @Type(() => Number)
+  @Transform(toStrictInt)
   @IsInt({ message: 'page must be an integer' })
   @Min(1, { message: 'page must be at least 1' })
   page?: number = 1;
 
   @IsOptional()
-  @Type(() => Number)
+  @Transform(toStrictInt)
   @IsInt({ message: 'limit must be an integer' })
   @Min(1, { message: 'limit must be at least 1' })
   @Max(50, { message: 'limit must not exceed 50' })

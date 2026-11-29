@@ -15,12 +15,10 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>(
-          'JWT_SECRET',
-          'fixflow_super_secret_jwt_key_2026_air_university',
-        ),
+        // Signing secret and expiry come only from environment configuration
+        secret: configService.getOrThrow<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: configService.get<string>('JWT_EXPIRATION', '3600s'),
+          expiresIn: configService.getOrThrow<string>('JWT_EXPIRATION'),
         },
       }),
       inject: [ConfigService],

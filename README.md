@@ -2,9 +2,10 @@
 
 **Course:** CS-301 Full Stack Web Development (Fall 2026)  
 **Assignment:** Assignment-2  
+**Student Name:** Roman Fatima  
 **Student Roll Number:** 241878  
 **Node.js Version:** v20 or newer (tested on v20.18.0 and v25.2.1)  
-**Tested NestJS Version:** 10.4.15  
+**Tested NestJS Version:** 10.4.22 (`@nestjs/core`; package.json range `^10.4.15`)  
 
 ---
 
@@ -59,13 +60,21 @@ The system enforces:
    npm test
    ```
 
-### Environment (optional)
-The app runs without a `.env` file: it falls back to `.env.example` (`PORT=3000`, `JWT_SECRET`, `JWT_EXPIRATION`).
-To change these values, copy `.env.example` to `.env` and edit it.
+### Configuration (.env)
+| Variable | Meaning | Example value |
+| :--- | :--- | :--- |
+| `PORT` | HTTP port | `3000` |
+| `JWT_SECRET` | Secret used to sign access tokens | `replace-with-a-long-random-secret` |
+| `JWT_EXPIRATION` | Access token lifetime | `3600s` |
 
-### Demonstration Data
-Storage is in-memory, so the server loads the demo data below **automatically every time it starts**.
-`npm run seed` runs the same seeding routine on its own and prints a summary and the login accounts.
+Copy `.env.example` to `.env` and set a real `JWT_SECRET` (Windows: `copy .env.example .env`).
+If no `.env` exists the app falls back to the placeholder values in `.env.example`, which is fine for the local demo only.
+The secret is read only from configuration (no secret is hard-coded in the source).
+
+### Demonstration Data & storage-reset behavior
+- Storage is **in-memory**. Every time the server starts it loads the demo data below (`src/seed-data.ts`), so IDs are always the same.
+- **Restarting the server resets all data** back to this seed (anything created through the API is lost). Restart before re-running the Postman collection.
+- `npm run seed` runs the same seeding routine on its own and prints a summary plus the login accounts.
 
 ---
 
@@ -137,87 +146,115 @@ All routes are prefixed with `/api`.
 
 ---
 
-## 5. Storage Architecture & Injected Provider Replacement
+## 5. Sample Payloads
 
-Storage access is strictly abstracted behind the **`FIXFLOW_STORE`** custom token and defined by the `IFixFlowStorage` TypeScript contract:
+All responses are wrapped as `{ "success": true, "data": ..., "requestId": "<uuid>" }`; errors return
+`{ "statusCode", "message", "requestId", "timestamp" }`. Send `Authorization: Bearer <accessToken>` on every route except register/login.
 
-```typescript
-export const FIXFLOW_STORE = 'FIXFLOW_STORE';
+| Endpoint | Body | Result |
+| :--- | :--- | :--- |
+| `POST /api/auth/register` | `{ "fullName": "Ayesha Khan", "email": "ayesha.khan@campus.edu", "password": "Password123" }` | 201, user (role REQUESTER, no password hash) |
+| `POST /api/auth/login` | `{ "email": "sarah.ahmed@fixflow.edu", "password": "Password123" }` | 200, `{ accessToken, user }` |
+| `POST /api/categories` | `{ "name": "HVAC", "description": "Air conditioning units", "active": true }` | 201, category |
+| `PATCH /api/categories/5` | `{ "active": false }` | 200, deactivated category |
+| `POST /api/requests` | `{ "title": "Projector fan making loud noise", "description": "The projector fan in Seminar Room 3 makes a loud grinding noise.", "categoryId": 3, "building": "CS Block", "room": "Seminar-3", "priority": "HIGH" }` | 201, request with status OPEN |
+| `GET /api/requests?search=projector&categoryId=3&status=OPEN&priority=HIGH&page=1&limit=10` | - | 200, `{ items, total, page, limit, totalPages }` |
+| `PATCH /api/requests/6` | `{ "room": "Seminar-4", "priority": "MEDIUM" }` | 200 (owner, OPEN only) |
+| `POST /api/requests/6/assign` | `{ "technicianId": 2 }` | 200, status ASSIGNED |
+| `POST /api/requests/6/start` | - | 200, status IN_PROGRESS |
+| `POST /api/requests/6/resolve` | `{ "resolutionNote": "Replaced the worn fan bearing and cleaned the filters." }` | 200, status RESOLVED |
+| `POST /api/requests/6/close` | - | 200, status CLOSED |
+| `POST /api/requests/4/reopen` | `{ "reason": "The access point went offline again." }` | 200, status OPEN, technician cleared |
+| `POST /api/requests/6/feedback` | `{ "rating": 5, "comment": "Fast and tidy repair." }` | 201, feedback |
 
-export interface IFixFlowStorage {
-  createUser(...): Promise<User>;
-  findUserById(...): Promise<User | null>;
-  findUserByEmail(...): Promise<User | null>;
-  createCategory(...): Promise<Category>;
-  updateCategory(...): Promise<Category | null>;
-  createRequest(...): Promise<ServiceRequest>;
-  updateRequest(...): Promise<ServiceRequest | null>;
-  addStatusHistory(...): Promise<StatusHistory>;
-  createFeedback(...): Promise<Feedback>;
-  clear(): Promise<void>;
-  // ...
-}
-```
-
-### Demonstrating Provider Replacement
-The project includes a secondary storage implementation in `test/fake-storage.service.ts` (`FakeAlternativeStorageService`). In `test/acceptance.scenario.spec.ts` (Scenario 6), the storage provider is swapped during testing without modifying a single line of business service code:
-
-```typescript
-const customModule = await Test.createTestingModule({
-  imports: [AppModule],
-})
-  .overrideProvider(FIXFLOW_STORE)
-  .useClass(FakeAlternativeStorageService)
-  .compile();
-```
+**Status codes:** 201 created, 200 reads/actions, 400 invalid input, 401 authentication failed, 403 forbidden (wrong role or not
+your record), 404 missing record, 409 duplicate / capacity limit / invalid status transition.
 
 ---
 
-## 6. Request Lifecycle & Execution Flow
+## 6. Storage Architecture & Injected Provider Replacement
 
-Every request executes across the NestJS lifecycle components in this order:
+Storage access is abstracted behind the **`FIXFLOW_STORE`** custom token and the typed `IFixFlowStorage` contract
+(`src/storage/storage.interface.ts`). `StorageModule` registers `InMemoryStorageService` under the token and exports it;
+services receive it through constructor injection (`@Inject(FIXFLOW_STORE)`).
 
-```
-[Incoming Request]
-       │
-       ▼
-1. RequestLoggingMiddleware  ──► Generates X-Request-Id, attaches to request & response headers
-       │
-       ▼
-2. JwtAuthGuard              ──► Verifies Bearer JWT token, validates user existence
-       │
-       ▼
-3. RolesGuard                ──► Compares user.role against route @Roles() metadata
-       │
-       ▼
-4. ResponseInterceptor       ──► Interceptor Pre-handler (records start)
-       │
-       ▼
-5. ValidationPipe / Pipes    ──► Validates DTOs (whitelist, forbidNonWhitelisted, ParseIntPipe)
-       │
-       ▼
-6. Controller & Service      ──► Executes business rules with Concurrency Mutex Lock
-       │
-       ▼
-7. ResponseInterceptor       ──► Formats payload as { success: true, data, requestId }
-       │
-       ▼
-8. Response Finish Event     ──► Logs [requestId] METHOD /path STATUS - durationMs
-```
+**Provider replacement:** `test/storage-replacement.spec.ts` rebinds the token to `FakeAlternativeStorageService`
+(`test/fake-storage.service.ts`) with `.overrideProvider(FIXFLOW_STORE).useClass(FakeAlternativeStorageService)`.
+Registering and creating a request through the HTTP API then uses the fake store, without editing any business service.
 
-### Lifecycle Failure Execution:
-- **Authentication Failure (401):** Execution stops at **JwtAuthGuard**. Controller, validation pipes, and interceptors are **skipped**. The `AllExceptionsFilter` formats clean error JSON, and the middleware logs the 401 response code.
-- **Validation Failure (400):** Execution passes Guards, enters **ValidationPipe**, fails schema checks, and is rejected before reaching the Controller.
-- **Cross-Record Forbidden (403):** Service validates ownership before revealing sensitive state information.
+**Concurrency:** `RequestsService` runs every check-and-update operation inside a single-process mutex (`withLock`), so
+capacity limits and status transitions cannot be bypassed by simultaneous requests, and failed operations change nothing.
+Details: [`docs/ARCHITECTURE_AND_LIFECYCLE.md`](docs/ARCHITECTURE_AND_LIFECYCLE.md).
 
 ---
 
-## 7. Submission Checklist Verification
+## 7. Request Lifecycle & Execution Flow
 
-- [x] All 6 graded sections implemented matching exact point criteria.
-- [x] Clean architecture with `AuthModule`, `UsersModule`, `CategoriesModule`, `RequestsModule`, `ReportsModule`, and `StorageModule`.
-- [x] Postman Collection (`FixFlow.postman_collection.json`) and Environment (`FixFlow.postman_environment.json`).
-- [x] 100% passing automated acceptance test suite (`npm test`).
-- [x] Seed command (`npm run seed`) with required seed quotas.
-- [x] Single ZIP named with Roll Number: `241878.zip`.
+The protected route **`PATCH /api/requests/:id`** is instrumented: each stage writes a numbered `[Lifecycle]` log line
+tagged with the request ID.
 
+```
+1. RequestLoggingMiddleware   request ID generated, X-Request-Id header set            (all routes)
+2. JwtAuthGuard               token verified, user attached                            (controller-scoped)
+3. RolesGuard                 @Roles(REQUESTER) checked                                (controller-scoped)
+4. Interceptors (entry)       ResponseTransformInterceptor + LifecycleTraceInterceptor (global + method)
+5. Pipes                      ValidationPipe (global), LifecycleTracePipe (method), ParseIntPipe (param)
+6. Controller -> Service      RequestsController.update -> RequestsService.update (ownership + OPEN check)
+7. Interceptors (return)      result wrapped as { success, data, requestId } / error passed on unwrapped
+8. AllExceptionsFilter        error response (only on failure)                         (global)
+9. Middleware 'finish'        final log: method, path, status, duration (also for failures)
+```
+
+- **Success (200):** 1, 2, 3, 4, 5, 5, 6a, 6b, 7, 9.
+- **Authentication failure (401):** 1, 2, 8, 9. RolesGuard, interceptors, pipes and the controller are skipped.
+- **Validation failure (400):** 1, 2, 3, 4, 5 (param), 7 (error), 8, 9. The controller and service are skipped.
+
+Real logs: `evidence/lifecycle-logs.txt`. Explanation: `docs/ARCHITECTURE_AND_LIFECYCLE.md`.
+
+---
+
+## 8. Testing & Evidence
+
+| Command / file | What it shows |
+| :--- | :--- |
+| `npm test` | All automated tests (3 suites, 49 tests) |
+| `npm run test:acceptance` | Only the original acceptance suite |
+| `test/required-scenarios.spec.ts` | One `describe` block per required acceptance scenario of the brief (1-11) |
+| `test/storage-replacement.spec.ts` | `FIXFLOW_STORE` replaced by a fake implementation |
+| `FixFlow.postman_collection.json` + `FixFlow.postman_environment.json` | 84 requests, successful and rejected, each with status-code and response checks (`pm.test`). Run the whole collection with the Postman Collection Runner after a fresh server start. |
+| `evidence/test-output.txt` | Output of `npm test -- --verbose` |
+| `evidence/postman-run.txt` | Result of running the full Postman collection |
+| `evidence/lifecycle-logs.txt` | Lifecycle logs for success / 401 / 400 |
+| `evidence/screenshots/01-...png` to `11-...png` | One labeled screenshot per required acceptance scenario (1-11), made from the real test and Postman runs above |
+| `docs/ARCHITECTURE_AND_LIFECYCLE.md` | Architecture, provider replacement, concurrency strategy and lifecycle (2 pages) |
+
+---
+
+## 9. Known Limitations
+
+- Data is in-memory only: it is lost (reset to the seed) when the server restarts.
+- The concurrency lock works for a single Node.js process; several processes would need a database with transactions.
+- No refresh tokens or logout/token revocation (optional extensions in the brief). An access token stays valid until it expires.
+- Reassigning an already ASSIGNED request is not supported (outside the required scope).
+- Request search matches titles only.
+
+---
+
+## 10. Acknowledgement of External Code, Tools and AI Assistance
+
+- Built with NestJS, class-validator/class-transformer, Passport JWT and bcryptjs (see `package.json`).
+- AI assistance (Claude by Anthropic) was used to debug the project and to add or improve: the root URL redirect and
+  `/api/health`, a portable `run_server.bat`, shared seed data, the switch from `bcrypt` to `bcryptjs`, stricter
+  numeric validation, the reopen-limit rule, lifecycle instrumentation, the expanded test suites and Postman checks,
+  and this documentation.
+
+---
+
+## 11. Submission Checklist
+
+- [x] TypeScript source (`src`), tests (`test`), `package.json`, `package-lock.json`, tsconfig files, `nest-cli.json`, `.env.example` with placeholders.
+- [x] Modules: `AuthModule`, `UsersModule`, `CategoriesModule`, `RequestsModule`, `ReportsModule`, `StorageModule`.
+- [x] Seed command (`npm run seed`): 2 requesters, 3 technicians, 1 dispatcher, 4 categories, 5 representative requests.
+- [x] Postman collection and environment with variables for base URL and tokens; no real credentials or tokens.
+- [x] Evidence: test output, Postman run, lifecycle logs, architecture/lifecycle explanation.
+- [x] Excludes `node_modules`, `dist` and `.env`. Single ZIP named with the roll number: `241878.zip`.

@@ -7,6 +7,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { FIXFLOW_STORE } from '../storage/storage.constants';
+import { traceStep } from '../common/lifecycle/lifecycle-trace';
 import { IFixFlowStorage } from '../storage/storage.interface';
 import {
   CreateRequestDto,
@@ -147,6 +148,9 @@ export class RequestsService {
       }
 
       const updated = await this.storage.updateRequest(id, dto);
+      traceStep(
+        '6b. RequestsService.update (inside the lock): ownership and OPEN status verified, changes saved',
+      );
       return updated!;
     });
   }
@@ -391,14 +395,12 @@ export class RequestsService {
         );
       }
 
-      // Check active limit for requester: if owner already has 5 active requests, reject reopen!
+      // The active-request limit also applies when reopening: if the owner already
+      // has five active requests (RESOLVED counts as active), reject the reopen.
       const activeCount = await this.storage.countActiveRequestsForRequester(
         user.id,
       );
-      // Note: in RESOLVED state, the request is already active in countActiveRequestsForRequester,
-      // but if the owner had 5 active requests (including or not), let's ensure count <= 5.
-      // Reopen keeps it active, but if activeCount >= 5, verify whether it exceeds limit:
-      if (activeCount > 5) {
+      if (activeCount >= 5) {
         throw new ConflictException(
           'Requester capacity limit reached: Maximum 5 active requests allowed',
         );

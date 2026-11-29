@@ -2,439 +2,4310 @@
 	"info": {
 		"_postman_id": "fixflow-postman-cs301-collection",
 		"name": "FixFlow - Campus Maintenance API (241878)",
-		"description": "Comprehensive Postman Collection covering all endpoints and acceptance test scenarios for CS-301 Fall 2026 Assignment 2.",
+		"description": "Executable API test suite for FixFlow (CS-301 Assignment 2). Covers successful workflows and rejected requests with expected status codes and response checks.\n\nHOW TO RUN: start the server (npm run start:dev), select the \"FixFlow Local Environment\", then run the whole collection in order with the Collection Runner. The server reloads the seed data on every start, so restart it before running the collection again.\n\nSeeded IDs used: users 1 dispatcher, 2 Ali (Electrical+IT), 3 Hamza (Plumbing+Furniture), 4 Usman (IT+Electrical), 5 Sarah, 6 Bilal; categories 1 Electrical, 2 Plumbing, 3 IT Support, 4 Furniture; requests 1 OPEN, 2 ASSIGNED, 3 IN_PROGRESS, 4 RESOLVED, 5 CLOSED.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
+	"event": [
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Checks applied to EVERY response (request tracing + response envelope)",
+					"pm.test(\"[all] X-Request-Id header is present\", function () { pm.response.to.have.header(\"X-Request-Id\"); });",
+					"const ctype = pm.response.headers.get(\"Content-Type\") || \"\";",
+					"if (ctype.indexOf(\"json\") >= 0) {",
+					"  const body = pm.response.json();",
+					"  if (pm.response.code < 400) {",
+					"    pm.test(\"[all] success is wrapped as { success: true, data, requestId }\", function () {",
+					"      pm.expect(body.success).to.eql(true);",
+					"      pm.expect(body).to.have.property(\"data\");",
+					"      pm.expect(body.requestId).to.eql(pm.response.headers.get(\"X-Request-Id\"));",
+					"    });",
+					"  } else {",
+					"    pm.test(\"[all] error is not converted into a success response\", function () {",
+					"      pm.expect(body.success).to.be.undefined;",
+					"      pm.expect(body.statusCode).to.eql(pm.response.code);",
+					"      pm.expect(JSON.stringify(body)).to.not.include(\"stack\");",
+					"    });",
+					"  }",
+					"}"
+				]
+			}
+		}
+	],
 	"item": [
 		{
-			"name": "1. Authentication",
+			"name": "0. Service info",
+			"description": "Public API root (http://localhost:3000/ redirects here).",
 			"item": [
 				{
-					"name": "Register Requester (Success)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"fullName\": \"Ali Ahmed\",\n  \"email\": \"ali.ahmed@student.edu\",\n  \"password\": \"Password123\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/register",
-							"host": ["{{baseUrl}}"],
-							"path": ["auth", "register"]
-						}
-					}
-				},
-				{
-					"name": "Register - Reject Duplicate Email",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"fullName\": \"Ali Ahmed Duplicate\",\n  \"email\": \"ali.ahmed@student.edu\",\n  \"password\": \"Password123\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/register",
-							"host": ["{{baseUrl}}"],
-							"path": ["auth", "register"]
-						}
-					}
-				},
-				{
-					"name": "Register - Reject Role Escalation",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"fullName\": \"Hacker Escalation\",\n  \"email\": \"hacker@student.edu\",\n  \"password\": \"Password123\",\n  \"role\": \"DISPATCHER\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/register",
-							"host": ["{{baseUrl}}"],
-							"path": ["auth", "register"]
-						}
-					}
-				},
-				{
-					"name": "Login Dispatcher",
+					"name": "API root is running",
 					"event": [
 						{
 							"listen": "test",
 							"script": {
+								"type": "text/javascript",
 								"exec": [
-									"var jsonData = pm.response.json();",
-									"if(jsonData.data && jsonData.data.accessToken) {",
-									"    pm.environment.set(\"dispatcherToken\", jsonData.data.accessToken);",
-									"}"
-								],
-								"type": "text/javascript"
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"API reports running status\", function () {",
+									"  pm.expect(json.data.status).to.eql(\"running\");",
+									"});"
+								]
 							}
 						}
 					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"email\": \"dispatcher@fixflow.edu\",\n  \"password\": \"Password123\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/login",
-							"host": ["{{baseUrl}}"],
-							"path": ["auth", "login"]
-						}
-					}
-				},
-				{
-					"name": "Login Technician 1",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"var jsonData = pm.response.json();",
-									"if(jsonData.data && jsonData.data.accessToken) {",
-									"    pm.environment.set(\"technicianToken\", jsonData.data.accessToken);",
-									"}"
-								],
-								"type": "text/javascript"
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"email\": \"tech.ali@fixflow.edu\",\n  \"password\": \"Password123\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/login",
-							"host": ["{{baseUrl}}"],
-							"path": ["auth", "login"]
-						}
-					}
-				},
-				{
-					"name": "Login Requester 1",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"var jsonData = pm.response.json();",
-									"if(jsonData.data && jsonData.data.accessToken) {",
-									"    pm.environment.set(\"requesterToken\", jsonData.data.accessToken);",
-									"}"
-								],
-								"type": "text/javascript"
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"email\": \"sarah.ahmed@fixflow.edu\",\n  \"password\": \"Password123\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/auth/login",
-							"host": ["{{baseUrl}}"],
-							"path": ["auth", "login"]
-						}
-					}
-				}
-			]
-		},
-		{
-			"name": "2. Categories",
-			"item": [
-				{
-					"name": "List Active Categories",
 					"request": {
 						"method": "GET",
-						"header": [
-							{ "key": "Authorization", "value": "Bearer {{requesterToken}}" }
-						],
+						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/categories",
-							"host": ["{{baseUrl}}"],
-							"path": ["categories"]
-						}
-					}
-				},
-				{
-					"name": "Create Category (Dispatcher Only)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "Authorization", "value": "Bearer {{dispatcherToken}}" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"name\": \"HVAC Ventilation\",\n  \"description\": \"Air conditioning, chillers, heating, and ventilation systems.\",\n  \"active\": true\n}"
+							"raw": "{{baseUrl}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": []
 						},
-						"url": {
-							"raw": "{{baseUrl}}/categories",
-							"host": ["{{baseUrl}}"],
-							"path": ["categories"]
-						}
-					}
-				},
-				{
-					"name": "Deactivate Category (Dispatcher Only)",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "Authorization", "value": "Bearer {{dispatcherToken}}" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"active\": false\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/categories/1",
-							"host": ["{{baseUrl}}"],
-							"path": ["categories", "1"]
+						"description": "Expected: 200",
+						"auth": {
+							"type": "noauth"
 						}
 					}
 				}
 			]
 		},
 		{
-			"name": "3. Service Requests Workflow",
+			"name": "1. Authentication & accounts",
+			"description": "Register/login; reject duplicate email, incorrect password and role escalation.",
 			"item": [
 				{
-					"name": "Create Request (Requester)",
+					"name": "Register requester (normalized email)",
 					"event": [
 						{
 							"listen": "test",
 							"script": {
+								"type": "text/javascript",
 								"exec": [
-									"var jsonData = pm.response.json();",
-									"if(jsonData.data && jsonData.data.id) {",
-									"    pm.environment.set(\"currentRequestId\", jsonData.data.id);",
-									"}"
-								],
-								"type": "text/javascript"
+									"pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Creates a REQUESTER with normalized email and no password hash\", function () {",
+									"  pm.expect(json.data.role).to.eql(\"REQUESTER\");",
+									"  pm.expect(json.data.email).to.eql(\"ayesha.khan@campus.edu\");",
+									"  pm.expect(json.data).to.not.have.property(\"passwordHash\");",
+									"  pm.expect(json.data).to.not.have.property(\"password\");",
+									"});"
+								]
 							}
 						}
 					],
 					"request": {
 						"method": "POST",
 						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "Authorization", "value": "Bearer {{requesterToken}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
 						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Expected: 201",
+						"auth": {
+							"type": "noauth"
+						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"title\": \"Overhead projector fan broken\",\n  \"description\": \"The multimedia projector fan in seminar room 3 is making loud clicking noises.\",\n  \"categoryId\": 3,\n  \"building\": \"IT Block\",\n  \"room\": \"Room-302\",\n  \"priority\": \"HIGH\"\n}"
+							"raw": "{\n  \"fullName\": \"Ayesha Khan\",\n  \"email\": \"  Ayesha.Khan@Campus.EDU \",\n  \"password\": \"Password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject duplicate email (different case)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
 						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Ayesha Copy\",\n  \"email\": \"AYESHA.KHAN@campus.edu\",\n  \"password\": \"Password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject role escalation (role field)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Hacker Person\",\n  \"email\": \"hacker@campus.edu\",\n  \"password\": \"Password123\",\n  \"role\": \"DISPATCHER\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject supplied user ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Hacker Person\",\n  \"email\": \"hacker2@campus.edu\",\n  \"password\": \"Password123\",\n  \"id\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject weak password (no digit)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/register",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Weak Password\",\n  \"email\": \"weak@campus.edu\",\n  \"password\": \"onlyletters\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject incorrect password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Expected: 401",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"sarah.ahmed@fixflow.edu\",\n  \"password\": \"WrongPass999\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Login dispatcher",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Returns an access token and the user without password hash\", function () {",
+									"  pm.expect(json.data.accessToken).to.be.a(\"string\");",
+									"  pm.expect(json.data.user.role).to.eql(\"DISPATCHER\");",
+									"  pm.expect(json.data.user).to.not.have.property(\"passwordHash\");",
+									"});",
+									"pm.environment.set(\"dispatcherToken\", json.data.accessToken);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"dispatcher@fixflow.edu\",\n  \"password\": \"Password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Login technician Ali",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Returns an access token and the user without password hash\", function () {",
+									"  pm.expect(json.data.accessToken).to.be.a(\"string\");",
+									"  pm.expect(json.data.user.role).to.eql(\"TECHNICIAN\");",
+									"  pm.expect(json.data.user).to.not.have.property(\"passwordHash\");",
+									"});",
+									"pm.environment.set(\"technicianToken\", json.data.accessToken);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"tech.ali@fixflow.edu\",\n  \"password\": \"Password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Login technician Usman",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Returns an access token and the user without password hash\", function () {",
+									"  pm.expect(json.data.accessToken).to.be.a(\"string\");",
+									"  pm.expect(json.data.user.role).to.eql(\"TECHNICIAN\");",
+									"  pm.expect(json.data.user).to.not.have.property(\"passwordHash\");",
+									"});",
+									"pm.environment.set(\"technician2Token\", json.data.accessToken);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"tech.usman@fixflow.edu\",\n  \"password\": \"Password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Login requester Sarah",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Returns an access token and the user without password hash\", function () {",
+									"  pm.expect(json.data.accessToken).to.be.a(\"string\");",
+									"  pm.expect(json.data.user.role).to.eql(\"REQUESTER\");",
+									"  pm.expect(json.data.user).to.not.have.property(\"passwordHash\");",
+									"});",
+									"pm.environment.set(\"requesterToken\", json.data.accessToken);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"sarah.ahmed@fixflow.edu\",\n  \"password\": \"Password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Login requester Bilal",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Returns an access token and the user without password hash\", function () {",
+									"  pm.expect(json.data.accessToken).to.be.a(\"string\");",
+									"  pm.expect(json.data.user.role).to.eql(\"REQUESTER\");",
+									"  pm.expect(json.data.user).to.not.have.property(\"passwordHash\");",
+									"});",
+									"pm.environment.set(\"requester2Token\", json.data.accessToken);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/auth/login",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"bilal.hassan@fixflow.edu\",\n  \"password\": \"Password123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Access control",
+			"description": "Missing/invalid tokens (401), cross-role operations and other users' records (403).",
+			"item": [
+				{
+					"name": "Reject missing token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
 						"url": {
 							"raw": "{{baseUrl}}/requests",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests"]
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 401",
+						"auth": {
+							"type": "noauth"
 						}
 					}
 				},
 				{
-					"name": "List Requests (Filtered & Paginated)",
+					"name": "Reject invalid token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
 					"request": {
 						"method": "GET",
-						"header": [
-							{ "key": "Authorization", "value": "Bearer {{requesterToken}}" }
-						],
+						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/requests?search=projector&page=1&limit=10",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests"],
-							"query": [
-								{ "key": "search", "value": "projector" },
-								{ "key": "page", "value": "1" },
-								{ "key": "limit", "value": "10" }
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 401",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "invalid.token.value",
+									"type": "string"
+								}
 							]
 						}
 					}
 				},
 				{
-					"name": "Get Request Details (Scoped)",
+					"name": "Requester cannot create a category",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/categories",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories"
+							]
+						},
+						"description": "Expected: 403",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Painting\",\n  \"description\": \"Wall painting and repairs\",\n  \"active\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Technician cannot assign work",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/1/assign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"1",
+								"assign"
+							]
+						},
+						"description": "Expected: 403",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technicianToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"technicianId\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Dispatcher cannot create a request (no impersonation)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 403",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Projector fan making loud noise\",\n  \"description\": \"The projector fan in Seminar Room 3 makes a loud grinding noise during lectures.\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Seminar-3\",\n  \"priority\": \"HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Bilal cannot view Sarah's request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
 					"request": {
 						"method": "GET",
-						"header": [
-							{ "key": "Authorization", "value": "Bearer {{requesterToken}}" }
-						],
+						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/requests/{{currentRequestId}}",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests", "{{currentRequestId}}"]
-						}
-					}
-				},
-				{
-					"name": "Edit Request (OPEN only)",
-					"request": {
-						"method": "PATCH",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "Authorization", "value": "Bearer {{requesterToken}}" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"title\": \"Overhead projector fan completely seized\",\n  \"description\": \"The multimedia projector fan in seminar room 3 has completely halted and overheats.\"\n}"
+							"raw": "{{baseUrl}}/requests/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"1"
+							]
 						},
-						"url": {
-							"raw": "{{baseUrl}}/requests/{{currentRequestId}}",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests", "{{currentRequestId}}"]
+						"description": "Expected: 403",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requester2Token}}",
+									"type": "string"
+								}
+							]
 						}
 					}
 				},
 				{
-					"name": "Assign Technician (Dispatcher)",
+					"name": "Usman cannot view a request assigned to Ali",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
 					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "Authorization", "value": "Bearer {{dispatcherToken}}" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"technicianId\": 2\n}"
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/2",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"2"
+							]
 						},
-						"url": {
-							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/assign",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests", "{{currentRequestId}}", "assign"]
-						}
-					}
-				},
-				{
-					"name": "Start Work (Assigned Tech)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Authorization", "value": "Bearer {{technicianToken}}" }
-						],
-						"url": {
-							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/start",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests", "{{currentRequestId}}", "start"]
-						}
-					}
-				},
-				{
-					"name": "Resolve Work (Assigned Tech)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "Authorization", "value": "Bearer {{technicianToken}}" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"resolutionNote\": \"Replaced cooling exhaust fan motor and cleared heat sink dust filters.\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/resolve",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests", "{{currentRequestId}}", "resolve"]
-						}
-					}
-				},
-				{
-					"name": "Close Request (Requester)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Authorization", "value": "Bearer {{requesterToken}}" }
-						],
-						"url": {
-							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/close",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests", "{{currentRequestId}}", "close"]
-						}
-					}
-				},
-				{
-					"name": "Submit Feedback (Requester)",
-					"request": {
-						"method": "POST",
-						"header": [
-							{ "key": "Content-Type", "value": "application/json" },
-							{ "key": "Authorization", "value": "Bearer {{requesterToken}}" }
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"rating\": 5,\n  \"comment\": \"Exceptional repair speed and very clean work!\"\n}"
-						},
-						"url": {
-							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/feedback",
-							"host": ["{{baseUrl}}"],
-							"path": ["requests", "{{currentRequestId}}", "feedback"]
+						"description": "Expected: 403",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technician2Token}}",
+									"type": "string"
+								}
+							]
 						}
 					}
 				}
 			]
 		},
 		{
-			"name": "4. Dashboards",
+			"name": "3. Categories",
+			"description": "Dispatcher manages categories; authenticated users list active ones.",
 			"item": [
 				{
-					"name": "Dashboard - Dispatcher View",
+					"name": "List active categories",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Returns the four seeded active categories\", function () {",
+									"  pm.expect(json.data).to.be.an(\"array\");",
+									"  json.data.forEach(function (c) { pm.expect(c.active).to.eql(true); });",
+									"  const names = json.data.map(function (c) { return c.name; });",
+									"  [\"Electrical\", \"Plumbing\", \"IT Support\", \"Furniture\"].forEach(function (n) { pm.expect(names).to.include(n); });",
+									"});"
+								]
+							}
+						}
+					],
 					"request": {
 						"method": "GET",
-						"header": [
-							{ "key": "Authorization", "value": "Bearer {{dispatcherToken}}" }
-						],
+						"header": [],
 						"url": {
-							"raw": "{{baseUrl}}/dashboard",
-							"host": ["{{baseUrl}}"],
-							"path": ["dashboard"]
+							"raw": "{{baseUrl}}/categories",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requester2Token}}",
+									"type": "string"
+								}
+							]
 						}
 					}
 				},
 				{
-					"name": "Dashboard - Requester View",
+					"name": "Create category",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Category created with an ID\", function () {",
+									"  pm.expect(json.data.id).to.be.a(\"number\");",
+									"  pm.expect(json.data.name).to.eql(\"HVAC\");",
+									"});",
+									"pm.environment.set(\"newCategoryId\", json.data.id);"
+								]
+							}
+						}
+					],
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [
-							{ "key": "Authorization", "value": "Bearer {{requesterToken}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
 						],
 						"url": {
-							"raw": "{{baseUrl}}/dashboard",
-							"host": ["{{baseUrl}}"],
-							"path": ["dashboard"]
+							"raw": "{{baseUrl}}/categories",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories"
+							]
+						},
+						"description": "Expected: 201",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"HVAC\",\n  \"description\": \"Air conditioning and ventilation units\",\n  \"active\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
 						}
 					}
 				},
 				{
-					"name": "Dashboard - Technician View",
+					"name": "Reject duplicate category name",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
 					"request": {
-						"method": "GET",
+						"method": "POST",
 						"header": [
-							{ "key": "Authorization", "value": "Bearer {{technicianToken}}" }
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
 						],
 						"url": {
+							"raw": "{{baseUrl}}/categories",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"hvac\",\n  \"description\": \"Duplicate name in lower case\",\n  \"active\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject non-boolean active flag",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/categories",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Painting\",\n  \"description\": \"Wall painting and repairs\",\n  \"active\": \"yes\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Update category description",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Description updated\", function () {",
+									"  pm.expect(json.data.description).to.eql(\"Air conditioners, chillers and ventilation\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/categories/{{newCategoryId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories",
+								"{{newCategoryId}}"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"description\": \"Air conditioners, chillers and ventilation\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Deactivate category",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Category is inactive\", function () {",
+									"  pm.expect(json.data.active).to.eql(false);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/categories/{{newCategoryId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories",
+								"{{newCategoryId}}"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"active\": false\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject new request in deactivated category",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Projector fan making loud noise\",\n  \"description\": \"The projector fan in Seminar Room 3 makes a loud grinding noise during lectures.\",\n  \"categoryId\": {{newCategoryId}},\n  \"building\": \"CS Block\",\n  \"room\": \"Seminar-3\",\n  \"priority\": \"HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Deactivated category is hidden from the list",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"HVAC not listed\", function () {",
+									"  pm.expect(json.data.map(function (c) { return c.name; })).to.not.include(\"HVAC\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/categories",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"categories"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. Validation",
+			"description": "Short descriptions, unknown fields, malformed IDs, invalid enums and pagination are rejected with 400.",
+			"item": [
+				{
+					"name": "Reject short description",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Projector fan making loud noise\",\n  \"description\": \"Too short\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Seminar-3\",\n  \"priority\": \"HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject whitespace-only title",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"        \",\n  \"description\": \"The projector fan in Seminar Room 3 makes a loud grinding noise during lectures.\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Seminar-3\",\n  \"priority\": \"HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject unknown body field",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Projector fan making loud noise\",\n  \"description\": \"The projector fan in Seminar Room 3 makes a loud grinding noise during lectures.\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Seminar-3\",\n  \"priority\": \"HIGH\",\n  \"urgency\": \"now\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject invalid priority enum",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Projector fan making loud noise\",\n  \"description\": \"The projector fan in Seminar Room 3 makes a loud grinding noise during lectures.\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Seminar-3\",\n  \"priority\": \"URGENT\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject category ID sent as a string",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Projector fan making loud noise\",\n  \"description\": \"The projector fan in Seminar Room 3 makes a loud grinding noise during lectures.\",\n  \"categoryId\": \"3\",\n  \"building\": \"CS Block\",\n  \"room\": \"Seminar-3\",\n  \"priority\": \"HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject malformed route ID (abc)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/abc",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"abc"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject malformed route ID (1e1)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/1e1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"1e1"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject invalid status filter",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests?status=DONE",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "DONE"
+								}
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject limit above 50",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests?limit=51",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "51"
+								}
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject page 0",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests?page=0",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								}
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject fractional page",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests?page=1.5",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1.5"
+								}
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject empty update body",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"1"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject prohibited update field (status)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/1",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"1"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"status\": \"CLOSED\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Request workflow",
+			"description": "OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED, feedback, and rejected out-of-order actions.",
+			"item": [
+				{
+					"name": "Create request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Server sets ID, owner, OPEN status and timestamps\", function () {",
+									"  pm.expect(json.data.id).to.be.a(\"number\");",
+									"  pm.expect(json.data.status).to.eql(\"OPEN\");",
+									"  pm.expect(json.data.requesterId).to.eql(5);",
+									"  pm.expect(json.data.assignedTechnicianId).to.be.null;",
+									"  pm.expect(json.data).to.have.property(\"createdAt\");",
+									"});",
+									"pm.environment.set(\"currentRequestId\", json.data.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 201",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Projector fan making loud noise\",\n  \"description\": \"The projector fan in Seminar Room 3 makes a loud grinding noise during lectures.\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Seminar-3\",\n  \"priority\": \"HIGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Details include creation event",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"History starts with a creation event\", function () {",
+									"  pm.expect(json.data.history.length).to.eql(1);",
+									"  pm.expect(json.data.history[0].oldStatus).to.be.null;",
+									"  pm.expect(json.data.history[0].newStatus).to.eql(\"OPEN\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Edit own OPEN request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Fields updated, owner and status unchanged\", function () {",
+									"  pm.expect(json.data.title).to.eql(\"Projector fan completely stopped\");",
+									"  pm.expect(json.data.status).to.eql(\"OPEN\");",
+									"  pm.expect(json.data.requesterId).to.eql(5);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Projector fan completely stopped\",\n  \"priority\": \"MEDIUM\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Assign technician Ali",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Status ASSIGNED to Ali\", function () {",
+									"  pm.expect(json.data.status).to.eql(\"ASSIGNED\");",
+									"  pm.expect(json.data.assignedTechnicianId).to.eql(2);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/assign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"assign"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"technicianId\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject edit after assignment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"room\": \"Seminar-4\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject cancel after assignment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"cancel"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject start by unassigned technician",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"start"
+							]
+						},
+						"description": "Expected: 403",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technician2Token}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject completion before starting",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/resolve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"resolve"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technicianToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"resolutionNote\": \"Replaced the worn fan bearing and cleaned the dust filters.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Start work",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Status IN_PROGRESS\", function () {",
+									"  pm.expect(json.data.status).to.eql(\"IN_PROGRESS\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"start"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technicianToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject short resolution note",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/resolve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"resolve"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technicianToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"resolutionNote\": \"Fixed it\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Resolve work",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Status RESOLVED\", function () {",
+									"  pm.expect(json.data.status).to.eql(\"RESOLVED\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/resolve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"resolve"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technicianToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"resolutionNote\": \"Replaced the worn fan bearing and cleaned the dust filters.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject feedback before closing",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/feedback",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"feedback"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rating\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Technician cannot close",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/close",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"close"
+							]
+						},
+						"description": "Expected: 403",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technicianToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Close (confirm completion)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Status CLOSED\", function () {",
+									"  pm.expect(json.data.status).to.eql(\"CLOSED\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/close",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"close"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Reject feedback on another user's request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/feedback",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"feedback"
+							]
+						},
+						"description": "Expected: 403",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requester2Token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rating\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Submit feedback",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Feedback attributed to Ali\", function () {",
+									"  pm.expect(json.data.rating).to.eql(5);",
+									"  pm.expect(json.data.technicianId).to.eql(2);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/feedback",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"feedback"
+							]
+						},
+						"description": "Expected: 201",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rating\": 5,\n  \"comment\": \"Fast and tidy repair, thank you.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject duplicate feedback",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}/feedback",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}",
+								"feedback"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rating\": 4\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Full chronological history",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"History records every transition with actor and timestamp\", function () {",
+									"  const steps = json.data.history.map(function (h) { return h.newStatus; });",
+									"  pm.expect(steps).to.eql([\"OPEN\", \"ASSIGNED\", \"IN_PROGRESS\", \"RESOLVED\", \"CLOSED\"]);",
+									"  json.data.history.forEach(function (h) { pm.expect(h).to.have.property(\"actorId\"); pm.expect(h).to.have.property(\"timestamp\"); });",
+									"  pm.expect(json.data.history[3].note).to.eql(\"Replaced the worn fan bearing and cleaned the dust filters.\");",
+									"  pm.expect(json.data.feedback.rating).to.eql(5);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{currentRequestId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{currentRequestId}}"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "6. Search, filters & pagination",
+			"description": "Case-insensitive title search, combined filters, scoping, totals and pagination.",
+			"item": [
+				{
+					"name": "Case-insensitive search",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Every result title contains \\\"projector\\\"\", function () {",
+									"  pm.expect(json.data.total).to.eql(2);",
+									"  json.data.items.forEach(function (r) { pm.expect(r.title.toLowerCase()).to.include(\"projector\"); });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests?search=PROJECTOR",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "PROJECTOR"
+								}
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Combined search + filters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Only the seeded HDMI projector request matches\", function () {",
+									"  pm.expect(json.data.total).to.eql(1);",
+									"  pm.expect(json.data.items[0].id).to.eql(2);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests?search=projector&categoryId=3&status=ASSIGNED&priority=HIGH",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							],
+							"query": [
+								{
+									"key": "search",
+									"value": "projector"
+								},
+								{
+									"key": "categoryId",
+									"value": "3"
+								},
+								{
+									"key": "status",
+									"value": "ASSIGNED"
+								},
+								{
+									"key": "priority",
+									"value": "HIGH"
+								}
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Pagination newest first",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Two items, totals and newest-first order\", function () {",
+									"  pm.expect(json.data.items.length).to.eql(2);",
+									"  pm.expect(json.data.total).to.eql(6);",
+									"  pm.expect(json.data.totalPages).to.eql(3);",
+									"  pm.expect(json.data.page).to.eql(1);",
+									"  pm.expect(json.data.limit).to.eql(2);",
+									"  pm.expect(json.data.items[0].id).to.be.above(json.data.items[1].id);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests?page=1&limit=2",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "limit",
+									"value": "2"
+								}
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Default page and limit",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Defaults are page 1, limit 10\", function () {",
+									"  pm.expect(json.data.page).to.eql(1);",
+									"  pm.expect(json.data.limit).to.eql(10);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Requester sees only own records",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Bilal sees his 2 seeded requests only\", function () {",
+									"  pm.expect(json.data.total).to.eql(2);",
+									"  json.data.items.forEach(function (r) { pm.expect(r.requesterId).to.eql(6); });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requester2Token}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Technician sees only assigned records",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Every item is assigned to Ali\", function () {",
+									"  json.data.items.forEach(function (r) { pm.expect(r.assignedTechnicianId).to.eql(2); });",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technicianToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "7. Reopen, limits & attribution",
+			"description": "Reopen with reason; requester limit of 5, technician limit of 3, unsupported category, reopen limit, feedback attribution after reassignment.",
+			"item": [
+				{
+					"name": "Reject short reopen reason",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/reopen",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"reopen"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"broken\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reopen resolved request 4",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"OPEN again with assignment cleared\", function () {",
+									"  pm.expect(json.data.status).to.eql(\"OPEN\");",
+									"  pm.expect(json.data.assignedTechnicianId).to.be.null;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/reopen",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"reopen"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"The Wi-Fi access point went offline again this morning.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "History retained after reopen",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Old entries kept and reopen recorded with the reason\", function () {",
+									"  const h = json.data.history;",
+									"  pm.expect(h.length).to.eql(5);",
+									"  pm.expect(h[4].oldStatus).to.eql(\"RESOLVED\");",
+									"  pm.expect(h[4].newStatus).to.eql(\"OPEN\");",
+									"  pm.expect(h[4].note).to.include(\"went offline again\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Create request (4th active)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+									"const json = pm.response.json();",
+									"pm.environment.set(\"limitReqA\", json.data.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 201",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Lab PC 1 will not boot\",\n  \"description\": \"Workstation 1 in Lab 2 shows a black screen after the BIOS logo.\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Lab-2-PC1\",\n  \"priority\": \"MEDIUM\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Create request (5th active)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+									"const json = pm.response.json();",
+									"pm.environment.set(\"limitReqB\", json.data.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 201",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Lab PC 2 will not boot\",\n  \"description\": \"Workstation 2 in Lab 2 shows a black screen after the BIOS logo.\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Lab-2-PC2\",\n  \"priority\": \"MEDIUM\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject 6th active request",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Capacity message\", function () {",
+									"  pm.expect(json.message).to.include(\"Maximum 5 active\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Lab PC 3 will not boot\",\n  \"description\": \"Workstation 3 in Lab 2 shows a black screen after the BIOS logo.\",\n  \"categoryId\": 3,\n  \"building\": \"CS Block\",\n  \"room\": \"Lab-2-PC3\",\n  \"priority\": \"MEDIUM\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Assign Ali (2nd active job)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{limitReqA}}/assign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{limitReqA}}",
+								"assign"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"technicianId\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Assign Ali (3rd active job)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/{{limitReqB}}/assign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"{{limitReqB}}",
+								"assign"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"technicianId\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject 4th active job for Ali",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Capacity message\", function () {",
+									"  pm.expect(json.message).to.include(\"max 3\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/assign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"assign"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"technicianId\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject unsupported category (Hamza on Electrical)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/1/assign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"1",
+								"assign"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"technicianId\": 3\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject non-technician assignee",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/1/assign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"1",
+								"assign"
+							]
+						},
+						"description": "Expected: 400",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"technicianId\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reassign reopened request to Usman",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Assigned to Usman\", function () {",
+									"  pm.expect(json.data.assignedTechnicianId).to.eql(4);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/assign",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"assign"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"technicianId\": 4\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Usman starts",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/start",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"start"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technician2Token}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Usman resolves",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/resolve",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"resolve"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technician2Token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"resolutionNote\": \"Replaced the PoE injector and re-mounted the access point.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Reject reopen when owner already has 5 active",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 409\", function () { pm.response.to.have.status(409); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/reopen",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"reopen"
+							]
+						},
+						"description": "Expected: 409",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Testing the active request limit on reopen.\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Close request 4",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/close",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"close"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Feedback goes to the final technician",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 201\", function () { pm.response.to.have.status(201); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Attributed to Usman (final repair), not the first technician\", function () {",
+									"  pm.expect(json.data.technicianId).to.eql(4);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/requests/4/feedback",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"requests",
+								"4",
+								"feedback"
+							]
+						},
+						"description": "Expected: 201",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rating\": 4\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "8. Dashboards",
+			"description": "Role-specific summaries derived from stored data.",
+			"item": [
+				{
+					"name": "Requester dashboard",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Counts by status for Sarah\", function () {",
+									"  pm.expect(json.data.role).to.eql(\"REQUESTER\");",
+									"  pm.expect(json.data.countsByStatus.CLOSED).to.eql(2);",
+									"  pm.expect(json.data.countsByStatus.ASSIGNED).to.eql(3);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
 							"raw": "{{baseUrl}}/dashboard",
-							"host": ["{{baseUrl}}"],
-							"path": ["dashboard"]
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dashboard"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{requesterToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Technician dashboard",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"Ali: workload 3 and rating 5\", function () {",
+									"  pm.expect(json.data.role).to.eql(\"TECHNICIAN\");",
+									"  pm.expect(json.data.currentWorkload).to.eql(3);",
+									"  pm.expect(json.data.feedbackCount).to.eql(1);",
+									"  pm.expect(json.data.averageRating).to.eql(5);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/dashboard",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dashboard"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{technicianToken}}",
+									"type": "string"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "Dispatcher dashboard",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+									"const json = pm.response.json();",
+									"pm.test(\"System-wide counts, categories and technician ratings\", function () {",
+									"  pm.expect(json.data.role).to.eql(\"DISPATCHER\");",
+									"  pm.expect(json.data.totalRequests).to.eql(8);",
+									"  pm.expect(json.data.categories).to.be.an(\"array\");",
+									"  const tech = function (id) { return json.data.technicians.filter(function (t) { return t.id === id; })[0]; };",
+									"  pm.expect(tech(2).activeWorkload).to.eql(3);",
+									"  pm.expect(tech(2).averageRating).to.eql(5);",
+									"  pm.expect(tech(4).feedbackCount).to.eql(1);",
+									"  pm.expect(tech(4).averageRating).to.eql(4);",
+									"  pm.expect(tech(3).averageRating).to.eql(5);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/dashboard",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"dashboard"
+							]
+						},
+						"description": "Expected: 200",
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{dispatcherToken}}",
+									"type": "string"
+								}
+							]
 						}
 					}
 				}
@@ -442,4 +4313,3 @@
 		}
 	]
 }
-

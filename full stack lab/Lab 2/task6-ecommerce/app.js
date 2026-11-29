@@ -7,7 +7,7 @@
  */
 
 // ── 1. PRODUCTS DATA ──
-const PRODUCTS = [
+let PRODUCTS = [
   {
     id: 1,
     name: "Apple MacBook Pro 16\" M3 Max",
@@ -282,6 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderReviews();
   setupEventListeners();
   checkAutoLogin();
+  loadProductsFromNest();
 });
 
 // ── 5. THEME TOGGLE ──
@@ -1064,4 +1065,22 @@ function setupEventListeners() {
       starIcons.forEach(s => s.classList.remove('hover'));
     });
   });
+}
+
+const NOVASTORE_API_URL = 'http://localhost:3000/api';
+
+async function loadProductsFromNest() {
+  try {
+    const response = await fetch(`${NOVASTORE_API_URL}/products`);
+    if (!response.ok) throw new Error(`Nest API returned ${response.status}`);
+    const payload = await response.json();
+    const products = payload.success ? payload.data : payload;
+    if (Array.isArray(products) && products.length) {
+      PRODUCTS = products;
+    }
+  } catch (error) {
+    console.warn('NestJS API unavailable; using the built-in product catalog.', error);
+  } finally {
+    if (typeof renderProducts === 'function') renderProducts();
+  }
 }
